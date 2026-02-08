@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ร้านเหนือ Catalog</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    
+    <style>
+        /* --- THEME: Clean Blue --- */
+        :root {
+            --primary: #3b82f6; /* สีฟ้าสะอาดตา */
+            --gradient-primary: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            --bg-body: #f1f5f9;
+            --text-main: #1e293b;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        body { font-family: 'Kanit', sans-serif; background-color: var(--bg-body); color: var(--text-main); margin: 0; padding: 20px; padding-bottom: 100px; -webkit-tap-highlight-color: transparent; }
+
+        /* UI Structure */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .brand { font-size: 1.6rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .btn-icon { width: 42px; height: 42px; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); color: #64748b; cursor: pointer; }
+
+        /* Search */
+        .search-box { position: sticky; top: 10px; z-index: 30; background: rgba(255,255,255,0.95); backdrop-filter: blur(5px); padding: 12px 15px; border-radius: 15px; display: flex; gap: 10px; margin-bottom: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        .input-clean { width: 100%; border: none; background: transparent; font-size: 1rem; outline: none; font-family: 'Kanit'; }
+
+        /* Categories */
+        .cat-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px; margin-bottom: 15px; scrollbar-width: none; }
+        .chip { background: white; padding: 6px 16px; border-radius: 20px; white-space: nowrap; color: #64748b; font-size: 0.9rem; border: 1px solid #e2e8f0; cursor: pointer; transition: 0.2s; }
+        .chip.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3); }
+
+        /* Grid Layout */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
+        
+        /* CARD (เน้นดูง่าย) */
+        .card { background: white; border-radius: 16px; overflow: hidden; position: relative; box-shadow: var(--card-shadow); transition: 0.2s; display: flex; flex-direction: column; }
+        .card:active { transform: scale(0.98); }
+        
+        .card-img { width: 100%; height: 140px; object-fit: cover; background: #e2e8f0; }
+        .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; }
+        
+        .card-name { font-size: 1rem; font-weight: 600; margin-bottom: 5px; line-height: 1.3; color: #334155; }
+        .card-code { 
+            font-family: monospace; font-size: 0.9rem; color: var(--primary); 
+            background: #eff6ff; padding: 4px 8px; border-radius: 6px; 
+            align-self: flex-start; margin-bottom: 8px; cursor: pointer;
+        }
+        
+        /* ปุ่ม Copy ใหญ่ */
+        .btn-copy { 
+            margin-top: auto; width: 100%; padding: 10px; border-radius: 10px; border: none; 
+            background: #f8fafc; color: var(--primary); font-weight: 600; cursor: pointer;
+            border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .btn-copy:active { background: #eff6ff; }
+
+        /* Actions on Card */
+        .card-actions { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; gap: 5px; z-index: 5; }
+        .mini-btn { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.9); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer; color: #475569; backdrop-filter: blur(2px); }
+        .btn-del { color: #ef4444; }
+
+        /* FAB */
+        .fab-container { position: fixed; bottom: 30px; width: 100%; left: 0; padding: 0 25px; box-sizing: border-box; display: flex; justify-content: space-between; pointer-events: none; z-index: 100; }
+        .fab { width: 60px; height: 60px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; pointer-events: auto; color: white; box-shadow: 0 10px 25px rgba(0,0,0,0.15); transition: 0.2s; }
+        .fab:active { transform: scale(0.95); }
+        .fab-add { background: var(--gradient-primary); }
+        .fab-sync { background: white; color: #10b981; border: 2px solid #10b981; } /* ปุ่มเมฆเป็นสีขาวขอบเขียว */
+        .fab-fav { background: white; color: #f59e0b; border: 2px solid #f59e0b; }
+
+        /* Modal */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: white; width: 85%; max-width: 380px; padding: 30px; border-radius: 24px; position: relative; animation: slideUp 0.3s ease; box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .inp { width: 100%; padding: 14px 15px; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1rem; background: #f8fafc; outline: none; margin-bottom: 12px; box-sizing: border-box; font-family: 'Kanit'; }
+        .inp:focus { border-color: var(--primary); background: white; }
+        .btn-full { width: 100%; padding: 14px; border-radius: 12px; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+        
+        /* Fav List */
+        .fav-list { max-height: 300px; overflow-y: auto; }
+        .fav-item { display: flex; align-items: center; padding: 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+        .fav-img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; margin-right: 15px; background: #cbd5e1; }
+
+        .loader-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.95); display:none; justify-content:center; align-items:center; flex-direction:column; border-radius:24px; z-index:10; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast { position: fixed; bottom: -60px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 24px; border-radius: 30px; z-index: 3000; transition: 0.3s; font-size: 0.9rem; }
+        .toast.show { bottom: 40px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-ui">
+        <div class="header">
+            <div class="brand" id="headerBrand"><i class="ri-book-read-fill"></i> ร้านเหนือ Catalog</div>
+            <div class="btn-icon" onclick="openSettings()"><i class="ri-settings-4-line"></i></div>
+        </div>
+
+        <div class="search-box">
+            <i class="ri-search-2-line" style="color:#94a3b8;"></i>
+            <input type="text" id="search" class="input-clean" placeholder="ค้นหาชื่อ หรือ รหัส..." onkeyup="render()">
+            <i class="ri-close-circle-fill" style="cursor:pointer; color:#cbd5e1;" onclick="document.getElementById('search').value=''; render();"></i>
+        </div>
+        
+        <div class="cat-scroll" id="catFilters"></div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="fab-container">
+            <div class="fab fab-sync" onclick="openCloudMenu()"><i class="ri-cloud-line"></i></div>
+            <div class="fab fab-fav" onclick="openFavModal()"><i class="ri-star-fill"></i></div>
+            <div class="fab fab-add" onclick="openModalAdd()"><i class="ri-add-line"></i></div>
+        </div>
+
+        <div class="modal" id="modalAdd">
+            <div class="modal-content">
+                <div class="loader-overlay" id="loader"><div class="spinner"></div></div>
+                <h3 style="margin-top:0;">จัดการสินค้า</h3>
+                
+                <label style="font-size:0.85rem; color:#64748b;">หมวดหมู่:</label>
+                <div style="margin-bottom:10px;">
+                    <select id="nCatSelect" class="inp" onchange="checkNewCat(this)" style="margin-bottom:5px;"></select>
+                    <input id="nCatInput" class="inp" placeholder="พิมพ์ชื่อหมวดใหม่..." style="display:none;">
+                </div>
+                
+                <input id="nName" class="inp" placeholder="ชื่อสินค้า">
+                <input id="nCode" class="inp" placeholder="รหัสสินค้า (Barcode)">
+                <label style="font-size:0.85rem; color:#64748b;">รูปภาพ:</label>
+                <input type="file" id="nFile" class="inp" accept="image/*" style="padding:10px;">
+                
+                <button class="btn-full" onclick="saveItem()" style="background:var(--gradient-primary); color:white;">บันทึกข้อมูล</button>
+                
+                <div style="display:flex; gap:10px; margin-top:10px;">
+                    <button class="btn-full" onclick="deleteFromModal()" style="background:#fee2e2; color:#ef4444; margin-top:0;">ลบ</button>
+                    <button class="btn-full" onclick="closeModal('modalAdd')" style="background:#f1f5f9; color:#64748b; margin-top:0;">ปิด</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="modalCloud">
+            <div class="modal-content">
+                <h3 style="margin-top:0;">☁️ จัดการข้อมูล Cloud</h3>
+                <p style="color:#64748b; font-size:0.9rem;">เลือกการทำงาน (ป้องกันข้อมูลทับกัน)</p>
+                
+                <button class="btn-full" onclick="pushToCloud(true)" style="background:#10b981; color:white;">
+                    <i class="ri-upload-cloud-2-line"></i> อัปโหลด (ยึดเครื่องนี้เป็นหลัก)
+                </button>
+                <p style="font-size:0.8rem; color:#94a3b8; text-align:center; margin:5px 0 15px;">*กดเมื่อเพิ่ม/ลบสินค้าเสร็จแล้ว</p>
+                
+                <button class="btn-full" onclick="syncCloud(true)" style="background:#3b82f6; color:white;">
+                    <i class="ri-download-cloud-2-line"></i> ดาวน์โหลด (ดึงจาก Cloud)
+                </button>
+                <p style="font-size:0.8rem; color:#94a3b8; text-align:center; margin:5px 0 0;">*กดเมื่อเปลี่ยนเครื่อง หรือข้อมูลหาย</p>
+
+                <button class="btn-full" onclick="closeModal('modalCloud')" style="background:transparent; color:#94a3b8; margin-top:15px;">ปิดหน้าต่าง</button>
+            </div>
+        </div>
+
+        <div class="modal" id="modalSettings">
+            <div class="modal-content">
+                <h3>ตั้งค่า</h3>
+                <label style="font-size:0.85rem; color:#64748b;">ชื่อหัวข้อแอพ:</label>
+                <input id="shopName" class="inp" placeholder="ร้านเหนือ Catalog">
+                
+                <hr style="border:1px dashed #e2e8f0; margin:15px 0;">
+                <label style="font-size:0.85rem; color:#64748b;">จัดการหมวดหมู่:</label>
+                <div id="catManageList" style="margin-bottom:15px; display:flex; flex-wrap:wrap;"></div>
+                
+                <button class="btn-full" onclick="saveSettings()" style="background:var(--gradient-primary); color:white;">บันทึก</button>
+                <button class="btn-full" onclick="document.getElementById('importFile').click()" style="background:#e0e7ff; color:#4338ca;">Restore File</button>
+                <input type="file" id="importFile" hidden onchange="importData(this)">
+                <button class="btn-full" onclick="closeModal('modalSettings')" style="background:transparent; color:#94a3b8;">ปิด</button>
+            </div>
+        </div>
+        
+        <div class="modal" id="modalFav">
+            <div class="modal-content">
+                <h3>⭐ รายการโปรด</h3>
+                <div id="favList" class="fav-list"></div>
+                <button class="btn-full" onclick="closeModal('modalFav')" style="background:#f1f5f9; color:#64748b;">ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">แจ้งเตือน</div>
+
+<script>
+    // ✅ ID ฝังไว้แล้ว
+    const PANTRY_ID = "ca7fc221-72b8-4675-b97f-25d0204c3bcc";
+    const API_URL = `https://getpantry.cloud/apiv1/pantry/${PANTRY_ID}/basket/MyStock`;
+    
+    let items = JSON.parse(localStorage.getItem('pt_items')) || [];
+    let categories = JSON.parse(localStorage.getItem('pt_cats')) || ['ทั่วไป'];
+    let favoriteIds = JSON.parse(localStorage.getItem('pt_favs')) || [];
+    let shopName = localStorage.getItem('pt_shop_name') || "ร้านเหนือ Catalog";
+    let editingId = null;
+
+    init();
+
+    function init() {
+        document.getElementById('shopName').value = shopName;
+        document.getElementById('headerBrand').innerText = shopName;
+        updateCategories();
+        render();
+        // ถ้าเครื่องว่าง ให้ดึง Cloud อัตโนมัติครั้งแรก
+        if(items.length === 0) syncCloud(); 
+    }
+
+    // --- Core Render ---
+    function render(filterCat = 'ทั้งหมด') {
+        const grid = document.getElementById('grid');
+        const term = document.getElementById('search').value.toLowerCase();
+        grid.innerHTML = "";
+        
+        const filtered = items.filter(i => {
+            return (filterCat === 'ทั้งหมด' || i.cat === filterCat) &&
+                   (i.name.toLowerCase().includes(term) || i.code.toLowerCase().includes(term));
+        });
+
+        if(filtered.length === 0) {
+            grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#94a3b8; margin-top:50px;">ไม่พบสินค้า</div>`;
+            return;
+        }
+
+        filtered.forEach(item => {
+            const img = item.img || 'https://via.placeholder.com/150/f1f5f9/94a3b8?text=No+Img';
+            const isFav = favoriteIds.includes(String(item.id));
+            
+            grid.innerHTML += `
+                <div class="card">
+                    <div class="card-actions">
+                        <div class="mini-btn" onclick="editItem(${item.id})"><i class="ri-pencil-fill"></i></div>
+                    </div>
+                    <div class="card-actions" style="right:auto; left:8px;">
+                         <div class="mini-btn" style="${isFav ? 'color:#f59e0b' : ''}" onclick="toggleFav(event, '${item.id}')"><i class="${isFav ? 'ri-star-fill' : 'ri-star-line'}"></i></div>
+                    </div>
+                    
+                    <img src="${img}" class="card-img" onclick="copy('${item.code}')">
+                    
+                    <div class="card-body" onclick="copy('${item.code}')">
+                        <div class="card-name">${item.name}</div>
+                        <span class="card-code">${item.code}</span>
+                        <button class="btn-copy">
+                            <i class="ri-file-copy-line"></i> ก็อปปี้รหัส
+                        </button>
+                    </div>
+                </div>`;
+        });
+    }
+
+    // --- Actions ---
+    function copy(text) {
+        navigator.clipboard.writeText(text).then(() => showToast("คัดลอก: " + text));
+    }
+
+    async function saveItem() {
+        const name = document.getElementById('nName').value;
+        const code = document.getElementById('nCode').value;
+        const catSelect = document.getElementById('nCatSelect');
+        const catInput = document.getElementById('nCatInput');
+        let cat = catSelect.value === 'NEW' ? catInput.value : catSelect.value;
+
+        if(!name) return alert("กรุณาใส่ชื่อสินค้า"); 
+        if(catSelect.value === 'NEW' && !categories.includes(cat)) { categories.push(cat); updateCategories(); }
+
+        document.getElementById('loader').style.display='flex';
+        const file = document.getElementById('nFile').files[0];
+        let img = "";
+        if(file) img = await compressImage(file);
+        else if(editingId) img = items.find(i=>i.id==editingId).img;
+
+        const newItem = { id: editingId || Date.now(), name, code, cat, img };
+        
+        if(editingId) { 
+            const idx = items.findIndex(i=>i.id==editingId); 
+            items[idx] = newItem; 
+        } else {
+            items.push(newItem);
+        }
+        
+        saveDataLocal(); 
+        render(); 
+        pushToCloud(); // Auto Backup
+        
+        document.getElementById('loader').style.display='none';
+        closeModal('modalAdd');
+        showToast("บันทึกแล้ว");
+    }
+
+    // --- Cloud Management ---
+    function openCloudMenu() { openModal('modalCloud'); }
+
+    async function syncCloud(manual = false) {
+        if(manual) showToast("กำลังดาวน์โหลด...");
+        try {
+            const res = await fetch(API_URL);
+            const d = await res.json();
+            if(d.catalog) {
+                // ถ้ากด Manual Download คือยอมทับข้อมูลในเครื่องเลย (ตาม User Request ก่อนหน้า)
+                // แต่ถ้า Auto sync จะใช้วิธี Merge เบาๆ
+                if(manual) {
+                    items = d.catalog;
+                    categories = d.categories || categories;
+                } else {
+                    // Smart Merge for Init
+                    d.catalog.forEach(cItem => {
+                        const localIdx = items.findIndex(lItem => String(lItem.id) === String(cItem.id));
+                        if(localIdx === -1) items.push(cItem);
+                    });
+                }
+                saveDataLocal();
+                updateCategories();
+                render();
+                if(manual) {
+                    showToast("ดาวน์โหลดเสร็จสิ้น ✅");
+                    closeModal('modalCloud');
+                }
+            }
+        } catch(e) { if(manual) showToast("เชื่อมต่อ Cloud ไม่ได้"); }
+    }
+
+    async function pushToCloud(manual = false) {
+        if(manual) showToast("กำลังอัปโหลด...");
+        try {
+            await fetch(API_URL, { 
+                method:'POST', 
+                headers:{'Content-Type':'application/json'}, 
+                body:JSON.stringify({catalog:items, categories}) 
+            });
+            if(manual) {
+                showToast("อัปโหลดสำเร็จ ✅");
+                closeModal('modalCloud');
+            }
+        } catch(e) { if(manual) showToast("อัปโหลดไม่ผ่าน"); }
+    }
+
+    // --- Helpers ---
+    function editItem(id) { const i=items.find(x=>x.id==id); editingId=id; document.getElementById('nName').value=i.name; document.getElementById('nCode').value=i.code; document.getElementById('nFile').value=""; renderCatDropdown(i.cat); openModal('modalAdd'); }
+    function delItem(id) { if(confirm("ยืนยันลบสินค้านี้?")) { items=items.filter(i=>i.id!=id); saveDataLocal(); render(); pushToCloud(); } } // Auto push delete
+    function deleteFromModal() { if(editingId) { delItem(editingId); closeModal('modalAdd'); } }
+    function delCat(i) { if(confirm("ลบหมวดนี้?")) { categories.splice(i,1); saveDataLocal(); updateCategories(); } }
+    
+    function compressImage(file) { return new Promise(r => { const reader = new FileReader(); reader.readAsDataURL(file); reader.onload = e => { const img = new Image(); img.src = e.target.result; img.onload = () => { const cvs = document.createElement('canvas'); const scale = 400/img.width; cvs.width=400; cvs.height=img.height*scale; cvs.getContext('2d').drawImage(img,0,0,cvs.width,cvs.height); r(cvs.toDataURL('image/jpeg', 0.7)); } } }); }
+    
+    function saveDataLocal() { localStorage.setItem('pt_items', JSON.stringify(items)); localStorage.setItem('pt_cats', JSON.stringify(categories)); }
+    
+    function updateCategories() { 
+        const h = [`<div class="chip active" onclick="filterCat('ทั้งหมด', this)">ทั้งหมด</div>`]; 
+        categories.forEach(c => h.push(`<div class="chip" onclick="filterCat('${c}', this)">${c}</div>`)); 
+        document.getElementById('catFilters').innerHTML = h.join(''); 
+        
+        document.getElementById('catManageList').innerHTML = categories.map((c,i)=>`
+            <div style="background:#f1f5f9; padding:5px 12px; border-radius:20px; font-size:0.85rem; display:inline-flex; align-items:center; gap:5px; margin:3px; border:1px solid #e2e8f0;">
+                ${c} <i class="ri-close-circle-fill" style="color:#ef4444; cursor:pointer;" onclick="delCat(${i})"></i>
+            </div>`).join('');
+        
+        renderCatDropdown(); 
+    }
+    
+    function renderCatDropdown(sel="") { 
+        let h = categories.map(c=>`<option value="${c}">${c}</option>`); 
+        h.push(`<option value="NEW">+ เพิ่มหมวดใหม่...</option>`); 
+        document.getElementById('nCatSelect').innerHTML = h.join(''); 
+        if(sel) document.getElementById('nCatSelect').value = sel; 
+    }
+    
+    function checkNewCat(el) { document.getElementById('nCatInput').style.display = el.value === 'NEW' ? 'block' : 'none'; }
+    function filterCat(c, el) { document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); el.classList.add('active'); render(c); }
+    
+    function openModal(id) { document.getElementById(id).style.display='flex'; }
+    function closeModal(id) { document.getElementById(id).style.display='none'; }
+    function openModalAdd() { editingId=null; document.getElementById('nName').value=""; document.getElementById('nCode').value=""; document.getElementById('nFile').value=""; renderCatDropdown(); openModal('modalAdd'); }
+    function openSettings() { document.getElementById('shopName').value = shopName; openModal('modalSettings'); }
+    function saveSettings() { shopName = document.getElementById('shopName').value; localStorage.setItem('pt_shop_name', shopName); document.getElementById('headerBrand').innerText = shopName; closeModal('modalSettings'); showToast("บันทึกแล้ว"); }
+    
+    function openFavModal() { 
+        const l=document.getElementById('favList'); 
+        const list = items.filter(i=>favoriteIds.includes(String(i.id)));
+        l.innerHTML = list.length ? list.map(i=>`
+            <div class="fav-item" onclick="copy('${i.code}')">
+                <img src="${i.img||''}" class="fav-img">
+                <div style="flex:1;"><b>${i.name}</b><br><small style="color:#64748b; font-family:monospace;">${i.code}</small></div>
+                <i class="ri-file-copy-line" style="color:#cbd5e1;"></i>
+            </div>`).join('') : '<div style="text-align:center; padding:20px; color:#cbd5e1;">ไม่มีรายการโปรด</div>';
+        openModal('modalFav'); 
+    }
+    function toggleFav(e,id) { e.stopPropagation(); const s=String(id); if(favoriteIds.includes(s)) favoriteIds=favoriteIds.filter(x=>x!==s); else favoriteIds.push(s); localStorage.setItem('pt_favs', JSON.stringify(favoriteIds)); render(); }
+    
+    function showToast(m) { const t=document.getElementById('toast'); t.innerText=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1500); }
+    function importData(inp) { const r=new FileReader(); r.onload=e=>{ const d=JSON.parse(e.target.result); items=d.items; categories=d.categories; saveDataLocal(); updateCategories(); render(); closeModal('modalSettings'); alert("สำเร็จ"); }; r.readAsText(inp.files[0]); }
+</script>
+</body>
+</html>
